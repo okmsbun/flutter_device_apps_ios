@@ -1,3 +1,3 @@
 ## 0.0.1
 
-- Added the initial private package scaffold.
+- Added `FlutterDeviceAppsIos.openApp()` to open universal links in their associated iOS apps.
