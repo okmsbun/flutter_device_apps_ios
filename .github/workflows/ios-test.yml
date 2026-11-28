@@ -1,0 +1,111 @@
+name: iOS Tests
+
+on:
+  pull_request:
+    branches: ["develop"]
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios-test:
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: example
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start iPhone Simulator
+        id: simulator
+        run: |
+          xcodebuild -version
+          simulator=$(xcrun simctl list devices available -j | ruby -rjson -e '
+            runtimes = JSON.parse(STDIN.read).fetch("devices")
+            ios_runtimes = runtimes.keys.grep(/\Acom\.apple\.CoreSimulator\.SimRuntime\.iOS-/)
+            ios_runtimes.sort_by { |runtime| runtime.split("-").drop(1).map(&:to_i) }.reverse_each do |runtime|
+              iphones = runtimes.fetch(runtime).select { |device| device.fetch("name").start_with?("iPhone ") }
+              next if iphones.empty?
+              device = iphones.find { |item| item.fetch("state") == "Booted" } || iphones.first
+              puts [device.fetch("udid"), device.fetch("state")].join(" ")
+              exit
+            end
+            abort "No available iPhone Simulator found"
+          ')
+          read -r simulator_id simulator_state <<< "$simulator"
+          if [ "$simulator_state" = "Shutdown" ]; then
+            xcrun simctl boot "$simulator_id"
+          fi
+          echo "id=$simulator_id" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Flutter
+        id: flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install SwiftPM example dependencies
+        id: swiftpm
+        run: flutter pub get
+
+      - name: Prepare CocoaPods example
+        id: cocoapods
+        if: ${{ !cancelled() && steps.flutter.outcome == 'success' }}
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/flutter-config
+        run: |
+          pod --version
+          flutter config --no-enable-swift-package-manager
+          example_dir="$RUNNER_TEMP/cocoapods-example"
+          # Generate a CocoaPods Runner without the checked-in SwiftPM references.
+          flutter create --platforms=ios --no-pub \
+            --project-name flutter_device_apps_ios_example "$example_dir"
+          cp -R integration_test "$example_dir/"
+          cp lib/main.dart "$example_dir/lib/main.dart"
+          cp ios/Runner/AppDelegate.swift "$example_dir/ios/Runner/AppDelegate.swift"
+          ruby -ryaml -e '
+            spec = YAML.safe_load(File.read("pubspec.yaml"))
+            spec.fetch("dependencies").fetch("flutter_device_apps_ios")["path"] = ENV.fetch("GITHUB_WORKSPACE")
+            spec["flutter"] = { "config" => { "enable-swift-package-manager" => false } }
+            File.write(File.join(ARGV.fetch(0), "pubspec.yaml"), YAML.dump(spec))
+          ' "$example_dir"
+          cd "$example_dir"
+          flutter pub get
+          echo "directory=$example_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for iPhone Simulator
+        id: simulator-ready
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && (steps.swiftpm.outcome == 'success' || steps.cocoapods.outcome == 'success') }}
+        timeout-minutes: 10
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: xcrun simctl bootstatus "$SIMULATOR_ID"
+
+      - name: Run SwiftPM integration tests
+        if: ${{ !cancelled() && steps.simulator-ready.outcome == 'success' && steps.swiftpm.outcome == 'success' }}
+        timeout-minutes: 15
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: |
+          flutter test integration_test --no-pub -d "$SIMULATOR_ID"
+          grep -F 'product(name: "flutter-device-apps-ios"' \
+            ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift
+
+      - name: Run CocoaPods integration tests
+        if: ${{ !cancelled() && steps.simulator-ready.outcome == 'success' && steps.cocoapods.outcome == 'success' }}
+        timeout-minutes: 15
+        working-directory: ${{ steps.cocoapods.outputs.directory }}
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: |
+          flutter test integration_test --no-pub -d "$SIMULATOR_ID"
+          grep -F '  - flutter_device_apps_ios (' ios/Podfile.lock

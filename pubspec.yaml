@@ -1,6 +1,6 @@
 name: flutter_device_apps_ios
-description: Open iOS universal links in their associated installed apps from Flutter.
-version: 0.0.1
+description: Open iOS Universal Links, custom URL schemes, App Store pages, and Settings from Flutter.
+version: 1.0.0
 
 repository: https://github.com/okmsbun/flutter_device_apps_ios
 issue_tracker: https://github.com/okmsbun/flutter_device_apps_ios/issues
@@ -17,6 +17,8 @@ dependencies:
     sdk: flutter
 
 dev_dependencies:
+  flutter_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
 
 flutter:
