@@ -1,7 +1,7 @@
 # flutter_device_apps_ios
 
-A Flutter plugin for opening Universal Links, custom URL schemes, App Store pages,
-and Settings destinations through public UIKit APIs. Each operation reports the
+A Flutter plugin for opening Universal Links, non-HTTP URLs, App Store pages, and
+Settings destinations through public UIKit APIs. Each operation reports the
 result of the iOS open request.
 
 ## Requirements
@@ -27,7 +27,7 @@ Run `flutter pub get` and rebuild the iOS app to register the native plugin.
 
 | Method | Minimum iOS version | Destination |
 | --- | --- | --- |
-| `openApp(Uri url)` | 13.0 | HTTP(S) Universal Link or custom URL scheme |
+| `openApp(Uri url)` | 13.0 | HTTP(S) Universal Link or non-HTTP URL |
 | `openAppStore({required String appStoreId})` | 13.0 | App Store product page |
 | `openAppSettings()` | 13.0 | Host app's Settings page |
 | `openNotificationSettings()` | 16.0 | Host app's notification Settings |
@@ -42,7 +42,7 @@ Future<bool> openUniversalLink() => FlutterDeviceAppsIos.openApp(
   Uri.parse('https://maps.apple.com/?ll=41.0082,28.9784'),
 );
 
-Future<bool> openCustomUrl() => FlutterDeviceAppsIos.openApp(
+Future<bool> openEmailLink() => FlutterDeviceAppsIos.openApp(
   Uri.parse('mailto:demo@example.com?subject=Device%20Apps%20example'),
 );
 
@@ -63,14 +63,19 @@ Domains entitlement, and the website needs a matching `apple-app-site-associatio
 file and path rules. The plugin sets `universalLinksOnly`, which disables
 browser fallback. See [Apple's Associated Domains documentation](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
 
-For a custom URL scheme, use a documented scheme such as Apple's `mailto:`
-scheme. Multiple apps can register the same scheme, and iOS does not guarantee
-which app handles a duplicated scheme. A successful open does not prove that a
-particular app is installed. Prefer Universal Links when available.
-See [Apple's custom URL scheme documentation](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app).
+The example uses `mailto:`, a system-registered non-HTTP scheme. iOS routes
+it to the configured email handler. `openApp` also accepts application-defined
+custom URL schemes. Multiple apps can register the same custom scheme, and
+iOS does not guarantee which app will handle it. A successful open does not
+prove that a particular app is installed. Prefer Universal Links when
+available. [Apple’s URL scheme documentation](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app)
 
-The plugin makes the open request directly, so the calling app does not need an
-`LSApplicationQueriesSchemes` entry for it.
+The plugin intentionally omits `canOpenAppUrl()`. UIKit’s `canOpenURL(_:)`
+can report `false` for an undeclared scheme even when a handler exists, and
+its Universal Link result cannot establish that an associated app is installed.
+UIKit’s `open(_:options:completionHandler:)` can attempt the open without an
+`LSApplicationQueriesSchemes` entry. The plugin returns the outcome of that
+attempt. [Apple’s canOpenURL documentation](https://developer.apple.com/documentation/uikit/uiapplication/canopenurl%28_%3A%29?language=swift)
 
 ### App Store and Settings
 
@@ -110,9 +115,13 @@ notification Settings page. That action belongs to the example app.
 ## CI/CD
 
 Pull requests to `develop` run formatting, static analysis, Dart and example
-tests on Ubuntu, and native integration tests on macOS. The iOS test matrix
-builds the example and exercises the plugin on an iPhone Simulator with
-Swift Package Manager and CocoaPods.
+tests on Ubuntu, and native integration tests on one macOS runner. The
+runner starts one iPhone Simulator before project setup and reuses it for
+sequential Swift Package Manager and CocoaPods tests. Both paths share one
+Flutter setup and use separate project build directories. The integration
+tests build their own apps, so no standalone build is needed.
+
+A new commit cancels obsolete validation runs for the same pull request.
 
 The branch check and publish dry-run run on pull requests to `main`. Configure
 the branch check as required on `main` to enforce the `develop` → `main` flow.
