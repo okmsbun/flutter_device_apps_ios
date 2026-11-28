@@ -43,7 +43,7 @@ Future<bool> openUniversalLink() => FlutterDeviceAppsIos.openApp(
 );
 
 Future<bool> openCustomUrl() => FlutterDeviceAppsIos.openApp(
-  Uri.parse('maps://?ll=41.0082,28.9784'),
+  Uri.parse('mailto:demo@example.com?subject=Device%20Apps%20example'),
 );
 
 Future<bool> openStorePage() =>
@@ -63,11 +63,14 @@ Domains entitlement, and the website needs a matching `apple-app-site-associatio
 file and path rules. The plugin sets `universalLinksOnly`, which disables
 browser fallback. See [Apple's Associated Domains documentation](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
 
-For a custom URL scheme, use a URL documented by the target app. iOS selects
-the handler using standard URL routing. The plugin makes the open request
-directly, so the calling app does not need an `LSApplicationQueriesSchemes`
-entry for it. A successful request reports that iOS opened the URL and cannot
-be used to confirm installation of a specific app.
+For a custom URL scheme, use a documented scheme such as Apple's `mailto:`
+scheme. Multiple apps can register the same scheme, and iOS does not guarantee
+which app handles a duplicated scheme. A successful open does not prove that a
+particular app is installed. Prefer Universal Links when available.
+See [Apple's custom URL scheme documentation](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app).
+
+The plugin makes the open request directly, so the calling app does not need an
+`LSApplicationQueriesSchemes` entry for it.
 
 ### App Store and Settings
 
@@ -98,6 +101,25 @@ bundle ID, or monitor app installation and removal.
 
 ## Example
 
-The [example app](example/) exposes all six actions and displays the returned
-Boolean. Its README describes how to run it on an iPhone and how to run the
-native MethodChannel integration tests.
+The [example app](example/) demonstrates all five public APIs with six
+actions, including an HTTPS Universal Link and a `mailto:` link for `openApp`.
+It displays the Boolean returned by each action. The example also includes a
+**Request notification permission** action for preparing the host app's
+notification Settings page. That action belongs to the example app.
+
+## CI/CD
+
+Pull requests to `develop` run formatting, static analysis, Dart and example
+tests on Ubuntu, and native integration tests on macOS. The iOS test matrix
+builds the example and exercises the plugin on an iPhone Simulator with
+Swift Package Manager and CocoaPods.
+
+The branch check and publish dry-run run on pull requests to `main`. Configure
+the branch check as required on `main` to enforce the `develop` → `main` flow.
+
+A push to `main` checks the exact package version on pub.dev. The publish job
+runs for an unpublished version, performs a dry-run, and uses GitHub OIDC to
+request a Google Cloud ID token for pub.dev. Configure
+`PUBDEV_WORKLOAD_IDENTITY_PROVIDER` and `PUBDEV_SERVICE_ACCOUNT` with a
+Google Cloud Workload Identity provider that trusts this repository's `main`
+branch and a service account authorized to publish this package on pub.dev.

@@ -32,7 +32,7 @@ void main() {
     'https://example.com/path?name=a%20b',
     'https://bücher.de',
     'http://[::1]:8080/path',
-    'maps://?ll=41.0082,28.9784',
+    'example://resource?query=encoded%20value',
     'example:resource',
     'example://',
   ]) {

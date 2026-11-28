@@ -1,4 +1,6 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+// The example uses Flutter’s bundled Cupertino widgets to avoid a UI dependency.
+// ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_device_apps_ios/flutter_device_apps_ios.dart';
 
@@ -28,7 +30,9 @@ class _DeviceAppsPageState extends State<_DeviceAppsPage> {
   final _universalLink = TextEditingController(
     text: 'https://maps.apple.com/?ll=41.0082,28.9784',
   );
-  final _customUrl = TextEditingController(text: 'maps://?ll=41.0082,28.9784');
+  final _customUrl = TextEditingController(
+    text: 'mailto:demo@example.com?subject=Device%20Apps%20example',
+  );
   final _appStoreId = TextEditingController(text: '915056765');
 
   String _status = 'Choose an action.';
@@ -112,7 +116,7 @@ class _DeviceAppsPageState extends State<_DeviceAppsPage> {
                 keyboardType: TextInputType.url,
               ),
             ),
-            _button('Open custom URL', () {
+            _button('Open email link (mailto:)', () {
               return FlutterDeviceAppsIos.openApp(Uri.parse(_customUrl.text));
             }),
             const ExcludeSemantics(child: Text('App Store ID')),
