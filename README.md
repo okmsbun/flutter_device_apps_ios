@@ -1,134 +1,111 @@
 # flutter_device_apps_ios
 
-A Flutter plugin for opening Universal Links, non-HTTP URLs, App Store pages, and
-Settings destinations through public UIKit APIs. Each operation reports the
-result of the iOS open request.
+<p align="center">
+<a href="https://pub.dev/packages/flutter_device_apps_ios"><img src="https://img.shields.io/pub/v/flutter_device_apps_ios.svg?color=0175C2" alt="Pub"></a>
+<a href="https://pub.dev/packages/flutter_device_apps_ios/score"><img src="https://img.shields.io/pub/points/flutter_device_apps_ios" alt="flutter_device_apps_ios Pub points"></a>
+<a href="https://github.com/okmsbun/flutter_device_apps"><img src="https://img.shields.io/github/stars/okmsbun/flutter_device_apps.svg?style=flat&logo=github&colorB=deeppink&label=stars" alt="GitHub stars for flutter_device_apps"></a>
+<a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/license-MIT-purple.svg" alt="License: MIT"></a>
+<a href="https://pub.dev/packages/flutter_device_apps"><img src="https://img.shields.io/badge/Main%20Package-orange.svg" alt="Main Package"></a>
+</p>
+
+A Flutter plugin to open other iOS apps by URL, App Store pages, App Store
+reviews, and Settings.
 
 ## Requirements
 
-- Flutter 3.44 or later and Dart 3.12 or later.
-- Xcode 16.3 or later, with an iOS SDK that exposes the Default Apps Settings URL.
-- The plugin deployment target is iOS 13.0 in Swift Package Manager and CocoaPods.
-  The host app must also meet its Flutter SDK's minimum iOS version. For example,
-  Flutter 3.50 requires iOS 15 or later.
+Requires iOS 13+, Xcode 16.3+, Flutter 3.44+, and Dart 3.12+. Your Flutter SDK
+can require a newer iOS version. Swift Package Manager and CocoaPods are supported.
 
-## Installation
+[API reference](https://pub.dev/documentation/flutter_device_apps_ios/latest/flutter_device_apps_ios/)
+· [Example app](example/)
 
-Add the dependency to your app's `pubspec.yaml`:
+## Main package
 
-```yaml
-dependencies:
-  flutter_device_apps_ios: ^1.0.0
+`flutter_device_apps` provides a single entry point for the Android, iOS, macOS,
+and Linux packages and uses this plugin on iOS. [Main package](https://pub.dev/packages/flutter_device_apps) · [Main package README](https://github.com/okmsbun/flutter_device_apps#readme)
+
+## Usage
+
+Add the iOS package to your Flutter app.
+
+```sh
+flutter pub add flutter_device_apps_ios
 ```
-
-Run `flutter pub get` and rebuild the iOS app to register the native plugin.
-
-## API reference
-
-| Method | Minimum iOS version | Destination |
-| --- | --- | --- |
-| `openApp(Uri url)` | 13.0 | HTTP(S) Universal Link or non-HTTP URL |
-| `openAppStore({required String appStoreId})` | 13.0 | App Store product page |
-| `openAppSettings()` | 13.0 | Host app's Settings page |
-| `openNotificationSettings()` | 16.0 | Host app's notification Settings |
-| `openDefaultApplicationsSettings()` | 18.3 | Global Default Apps settings panel |
-
-All methods return `Future<bool>`.
 
 ```dart
 import 'package:flutter_device_apps_ios/flutter_device_apps_ios.dart';
-
-Future<bool> openUniversalLink() => FlutterDeviceAppsIos.openApp(
-  Uri.parse('https://maps.apple.com/?ll=41.0082,28.9784'),
-);
-
-Future<bool> openEmailLink() => FlutterDeviceAppsIos.openApp(
-  Uri.parse('mailto:demo@example.com?subject=Device%20Apps%20example'),
-);
-
-Future<bool> openStorePage() =>
-    FlutterDeviceAppsIos.openAppStore(appStoreId: '915056765');
-
-Future<bool> openAppSettings() => FlutterDeviceAppsIos.openAppSettings();
-Future<bool> openNotifications() =>
-    FlutterDeviceAppsIos.openNotificationSettings();
-Future<bool> openDefaultApps() =>
-    FlutterDeviceAppsIos.openDefaultApplicationsSettings();
 ```
 
-### App URLs
+Every method returns `true` when iOS opens the destination and `false` when it
+cannot.
 
-For HTTP and HTTPS, provide a valid host. The target app needs the Associated
-Domains entitlement, and the website needs a matching `apple-app-site-association`
-file and path rules. The plugin sets `universalLinksOnly`, which disables
-browser fallback. See [Apple's Associated Domains documentation](https://developer.apple.com/documentation/xcode/supporting-associated-domains).
+### Open another app
 
-The example uses `mailto:`, a system-registered non-HTTP scheme. iOS routes
-it to the configured email handler. `openApp` also accepts application-defined
-custom URL schemes. Multiple apps can register the same custom scheme, and
-iOS does not guarantee which app will handle it. A successful open does not
-prove that a particular app is installed. Prefer Universal Links when
-available. [Apple’s URL scheme documentation](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app)
+```dart
+// Universal Link
+await FlutterDeviceAppsIos.openApp(Uri.parse('https://maps.apple.com/?q=Istanbul'));
 
-The plugin intentionally omits `canOpenAppUrl()`. UIKit’s `canOpenURL(_:)`
-can report `false` for an undeclared scheme even when a handler exists, and
-its Universal Link result cannot establish that an associated app is installed.
-UIKit’s `open(_:options:completionHandler:)` can attempt the open without an
-`LSApplicationQueriesSchemes` entry. The plugin returns the outcome of that
-attempt. [Apple’s canOpenURL documentation](https://developer.apple.com/documentation/uikit/uiapplication/canopenurl%28_%3A%29?language=swift)
+// Custom URL scheme
+await FlutterDeviceAppsIos.openApp(Uri.parse('mailto:hello@example.com'));
+```
 
-### App Store and Settings
+HTTP(S) URLs open only as Universal Links, so the target app must support the
+link. There is no browser fallback. [Associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains)
 
-Pass the numeric App Store ID, such as `915056765`, without the leading `id`.
-The plugin opens `https://apps.apple.com/app/id915056765` through UIKit.
+Several apps can register the same custom scheme, and iOS chooses which one
+opens. Prefer Universal Links when the target app supports them.
+[Custom URL schemes](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app)
 
-Settings methods use Apple's public UIKit constants. Notification Settings
-returns `false` before iOS 16.0 and has no fallback to general app Settings.
-Default Apps Settings returns `false` before iOS 18.3 and opens the global panel.
-The user chooses the default app in Settings. Available options depend on iOS version,
-region, and Apple's eligibility requirements. See [Apple's Default Apps documentation](https://developer.apple.com/documentation/updates/defaultapps).
+### Open the App Store
 
-### Results and errors
+```dart
+await FlutterDeviceAppsIos.openAppStore(appStoreId: '310633997');
 
-- `true` means UIKit reported that it opened the destination.
-- `false` means iOS could not open it, the Settings API is unavailable on that
-  iOS version, or the native channel returned no result.
-- Invalid arguments throw `ArgumentError`. Parsing a malformed string with
-  `Uri.parse` can throw `FormatException` before the plugin is called.
-- Calling any API outside iOS throws `UnsupportedError`. Native channel errors
-  propagate as `PlatformException`.
+await FlutterDeviceAppsIos.openAppStoreReview(appStoreId: '310633997');
+```
+
+The ID is the number after `id` in an App Store link. Call `openAppStoreReview()`
+from a button, such as "Rate this app". The result does not tell you whether the
+user submitted a review. [Requesting App Store reviews](https://developer.apple.com/documentation/storekit/requesting-app-store-reviews)
+
+### Open Settings
+
+```dart
+await FlutterDeviceAppsIos.openAppSettings();
+```
+
+| Method | Opens | Requires |
+| --- | --- | --- |
+| `openAppSettings()` | Your app's Settings page | iOS 13+ |
+| `openNotificationSettings()` | Your app's notification settings | iOS 16+ |
+| `openDefaultApplicationsSettings()` | The Default Apps settings | iOS 18.3+ |
+
+Each method returns `false` on earlier iOS versions. Default app options vary by
+region and eligibility. [Default apps](https://developer.apple.com/documentation/updates/defaultapps)
+
+## Errors
+
+| Error | Cause |
+| --- | --- |
+| `ArgumentError` | The URL or App Store ID is invalid. |
+| `UnsupportedError` | The method was called on a platform other than iOS. |
+| `PlatformException` | The native call failed. |
 
 ## iOS limitations
 
-iOS has no general public API to list all installed applications, read arbitrary
-app metadata, retrieve arbitrary app icons, check or launch arbitrary apps by
-bundle ID, or monitor app installation and removal.
+iOS has no general public API to list installed apps, read their details or
+icons, or watch installs and removals. A successful `openApp()` call does not
+prove that a specific app is installed.
 
-## Example
+This package has no `canOpenUrl()` method, because `canOpenURL(_:)` returns `false`
+for schemes missing from `LSApplicationQueriesSchemes`, even when an app can open
+them. Call `openApp()` and check the result.
+[canOpenURL documentation](https://developer.apple.com/documentation/uikit/uiapplication/canopenurl%28_%3A%29)
 
-The [example app](example/) demonstrates all five public APIs with six
-actions, including an HTTPS Universal Link and a `mailto:` link for `openApp`.
-It displays the Boolean returned by each action. The example also includes a
-**Request notification permission** action for preparing the host app's
-notification Settings page. That action belongs to the example app.
+## Community Standards
 
-## CI/CD
+[Issues](https://github.com/okmsbun/flutter_device_apps_ios/issues) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md)
 
-Pull requests to `develop` run formatting, static analysis, Dart and example
-tests on Ubuntu, and native integration tests on one macOS runner. The
-runner starts one iPhone Simulator before project setup and reuses it for
-sequential Swift Package Manager and CocoaPods tests. Both paths share one
-Flutter setup and use separate project build directories. The integration
-tests build their own apps, so no standalone build is needed.
+## License
 
-A new commit cancels obsolete validation runs for the same pull request.
-
-The branch check and publish dry-run run on pull requests to `main`. Configure
-the branch check as required on `main` to enforce the `develop` → `main` flow.
-
-A push to `main` checks the exact package version on pub.dev. The publish job
-runs for an unpublished version, performs a dry-run, and uses GitHub OIDC to
-request a Google Cloud ID token for pub.dev. Configure
-`PUBDEV_WORKLOAD_IDENTITY_PROVIDER` and `PUBDEV_SERVICE_ACCOUNT` with a
-Google Cloud Workload Identity provider that trusts this repository's `main`
-branch and a service account authorized to publish this package on pub.dev.
+[MIT](LICENSE) © 2026 okmsbun

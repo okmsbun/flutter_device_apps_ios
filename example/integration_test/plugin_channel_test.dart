@@ -17,6 +17,8 @@ void main() {
       ('openApp', 'http://example.com:65536'),
       ('openAppStore', 915056765),
       ('openAppStore', '915056765/'),
+      ('openAppStoreReview', 915056765),
+      ('openAppStoreReview', '915056765?'),
       ('openAppSettings', 'unexpected'),
       ('openNotificationSettings', 'unexpected'),
       ('openDefaultApplicationsSettings', 'unexpected'),

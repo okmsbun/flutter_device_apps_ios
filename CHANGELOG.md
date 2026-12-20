@@ -1,3 +1,8 @@
+## 1.1.0
+
+- Added `openAppStoreReview()` to open the App Store page for writing a review.
+- Rewrote the README to match the other platform packages.
+
 ## 1.0.0
 
 - Add custom URL scheme support to `openApp` while preserving HTTP(S) Universal

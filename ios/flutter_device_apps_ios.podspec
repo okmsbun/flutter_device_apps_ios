@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_device_apps_ios'
-  s.version          = '1.0.0'
+  s.version          = '1.1.0'
   s.summary          = 'Open iOS Universal Links, custom URL schemes, App Store pages, and Settings from Flutter.'
   s.homepage         = 'https://github.com/okmsbun/flutter_device_apps_ios'
   s.license          = { :file => '../LICENSE' }
