@@ -132,6 +132,11 @@ class _DeviceAppsPageState extends State<_DeviceAppsPage> {
                 appStoreId: _appStoreId.text,
               );
             }),
+            _button('Write an App Store review', () {
+              return FlutterDeviceAppsIos.openAppStoreReview(
+                appStoreId: _appStoreId.text,
+              );
+            }),
             const SizedBox(height: 16),
             _button('Open app Settings', FlutterDeviceAppsIos.openAppSettings),
             _button('Request notification permission', () async {

@@ -37,7 +37,21 @@ abstract final class FlutterDeviceAppsIos {
   ///
   /// [appStoreId] must contain only ASCII digits, without the `id` prefix.
   /// An invalid ID throws [ArgumentError].
-  static Future<bool> openAppStore({required String appStoreId}) async {
+  static Future<bool> openAppStore({required String appStoreId}) =>
+      _openAppStore('openAppStore', appStoreId);
+
+  /// Opens the App Store page where the user can write a review of [appStoreId],
+  /// and reports whether iOS opened it.
+  ///
+  /// Call this from a user action, such as a "Rate this app" button. The result
+  /// does not indicate whether the user submitted a review.
+  ///
+  /// [appStoreId] must contain only ASCII digits, without the `id` prefix.
+  /// An invalid ID throws [ArgumentError].
+  static Future<bool> openAppStoreReview({required String appStoreId}) =>
+      _openAppStore('openAppStoreReview', appStoreId);
+
+  static Future<bool> _openAppStore(String method, String appStoreId) async {
     _checkPlatform();
     if (appStoreId.isEmpty || _nonDigits.hasMatch(appStoreId)) {
       throw ArgumentError.value(
@@ -46,7 +60,7 @@ abstract final class FlutterDeviceAppsIos {
         'Expected an App Store ID containing only digits',
       );
     }
-    return _invoke('openAppStore', appStoreId);
+    return _invoke(method, appStoreId);
   }
 
   /// Opens the host app's Settings page and reports whether iOS opened it.

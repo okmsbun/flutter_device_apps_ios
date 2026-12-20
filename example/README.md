@@ -12,6 +12,7 @@ to see the Boolean result.
 | **Open Universal Link** | Calls `openApp` with an HTTP or HTTPS Universal Link. The default HTTPS URL targets Apple Maps. |
 | **Open email link (mailto:)** | Calls `openApp` with a documented `mailto:` URL and opens the system's configured email handler. |
 | **Open App Store page** | Calls `openAppStore` with the entered numeric ID. |
+| **Write an App Store review** | Calls `openAppStoreReview` with the entered numeric ID. |
 | **Open app Settings** | Calls `openAppSettings` for the example app. |
 | **Open notification Settings** | Calls `openNotificationSettings` on iOS 16.0 or later. |
 | **Open Default Apps Settings** | Calls `openDefaultApplicationsSettings` on iOS 18.3 or later. Options vary by region and eligibility. |
