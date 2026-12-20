@@ -70,10 +70,14 @@ void main() {
 
   for (final value in ['', 'id123', '123 ', '123\n', '１２３', '-1', '1/2']) {
     test(
-      'openAppStore rejects an invalid ID: ${value.runes.toList()}',
+      'App Store methods reject an invalid ID: ${value.runes.toList()}',
       () async {
         await expectLater(
           FlutterDeviceAppsIos.openAppStore(appStoreId: value),
+          throwsArgumentError,
+        );
+        await expectLater(
+          FlutterDeviceAppsIos.openAppStoreReview(appStoreId: value),
           throwsArgumentError,
         );
         expect(calls, isEmpty);
@@ -89,6 +93,10 @@ void main() {
     'openAppStore': (
       () => FlutterDeviceAppsIos.openAppStore(appStoreId: '000915056765'),
       '000915056765',
+    ),
+    'openAppStoreReview': (
+      () => FlutterDeviceAppsIos.openAppStoreReview(appStoreId: '915056765'),
+      '915056765',
     ),
     'openAppSettings': (FlutterDeviceAppsIos.openAppSettings, null),
     'openNotificationSettings': (

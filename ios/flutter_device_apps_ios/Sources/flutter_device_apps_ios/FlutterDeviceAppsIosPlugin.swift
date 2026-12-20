@@ -15,6 +15,8 @@ public final class FlutterDeviceAppsIosPlugin: NSObject, FlutterPlugin {
         self.openApp(call.arguments, result: result)
       case "openAppStore":
         self.openAppStore(call.arguments, result: result)
+      case "openAppStoreReview":
+        self.openAppStore(call.arguments, query: "?action=write-review", result: result)
       case "openAppSettings", "openNotificationSettings", "openDefaultApplicationsSettings":
         guard call.arguments == nil else {
           result(self.argumentError("Expected no arguments"))
@@ -62,7 +64,7 @@ public final class FlutterDeviceAppsIosPlugin: NSObject, FlutterPlugin {
       && (components.port.map { (0...65535).contains($0) } ?? (components.rangeOfPort == nil))
   }
 
-  private func openAppStore(_ argument: Any?, result: @escaping FlutterResult) {
+  private func openAppStore(_ argument: Any?, query: String = "", result: @escaping FlutterResult) {
     guard let id = argument as? String,
           !id.isEmpty,
           id.utf8.allSatisfy({ (48...57).contains($0) }) else {
@@ -70,7 +72,7 @@ public final class FlutterDeviceAppsIosPlugin: NSObject, FlutterPlugin {
       return
     }
 
-    openDestination("https://apps.apple.com/app/id\(id)", result: result)
+    openDestination("https://apps.apple.com/app/id\(id)\(query)", result: result)
   }
 
   private func openSettings(_ method: String, result: @escaping FlutterResult) {
